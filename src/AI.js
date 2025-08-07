@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ethers } from 'ethers';
-
+import { FACTORY_ADDRESS, FACTORY_ABI } from './config';
+import {PAIR_ABI} from './config2'
 
 function TokenDeployer() {
   const [prompt, setPrompt] = useState('');
@@ -12,6 +13,7 @@ function TokenDeployer() {
   const [signer, setSigner] = useState(null);
   const [txHash, setTxHash] = useState('');
   const [contractAddress, setContractAddress] = useState('');
+ 
 
 
   const contractABI = [
@@ -523,23 +525,42 @@ function TokenDeployer() {
 
       const parsedData = JSON.parse(jsonString);
       
-      if (parsedData.blockchain.toLowerCase() !== 'sepolia') {
-        throw new Error('Only Sepolia blockchain is supported');
+      if (parsedData.blockchain.toLowerCase() !== 'avalanche') {
+        throw new Error('Only Avalanche blockchain is supported');
       }
 
       setTokenData({
         name: parsedData.name,
         symbol: parsedData.symbol,
         totalSupply: parsedData.total_supply,
-        premintAmount: parsedData.premint_amount
+        premintAmount: parsedData.premint_amount,
+        baseToken:parsedData.baseToken,
+        tokenAmount:parsedData.tokenAmount,
+        baseTokenAmount:parsedData.baseTokenAmount,
       });
 
+      console.log({
+        name: parsedData.name,
+        symbol: parsedData.symbol,
+        totalSupply: parsedData.total_supply,
+        premintAmount: parsedData.premint_amount,
+        baseToken:parsedData.baseToken,
+        tokenAmount:parsedData.tokenAmount,
+        baseTokenAmount:parsedData.baseTokenAmount,
+      })
+
+      
       deployToken({
         name: parsedData.name,
         symbol: parsedData.symbol,
         totalSupply: parsedData.total_supply,
-        premintAmount: parsedData.premint_amount
+        premintAmount: parsedData.premint_amount,
+        baseToken:parsedData.baseToken,
+        tokenAmount:parsedData.tokenAmount,
+        baseTokenAmount:parsedData.baseTokenAmount,
       })
+
+    
 
     } catch (err) {
       setError(err.message);
@@ -566,7 +587,7 @@ function TokenDeployer() {
     
 
 
-      const factory = new ethers.ContractFactory(
+      let factory = new ethers.ContractFactory(
         contractABI,
         contractBytecode,
         signer
@@ -592,6 +613,50 @@ function TokenDeployer() {
 
       setContractAddress(contract.address);
 
+     //creating pair
+      factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, signer);
+      const tx = await factory.createPair(contract.address, "0x58bbB0DA5A3eF91C1Fe0ea67aF04f1455a115cF0");
+      await tx.wait();
+     
+      const pairAddress=await factory.getPair(contract.address, "0x58bbB0DA5A3eF91C1Fe0ea67aF04f1455a115cF0");
+
+      alert(pairAddress)
+
+      //approve WAVAX
+
+     
+      factory = new ethers.Contract("0x58bbB0DA5A3eF91C1Fe0ea67aF04f1455a115cF0", contractABI, signer);
+      console.log("factory",factory)
+      const tx1 = await factory.approve(pairAddress,"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+      console.log("tx1")
+      await tx1.wait();
+      console.log("ho gaya")
+      alert("Pair Contract approved for WAVAX")
+
+
+       //approve Token
+
+     
+       factory = new ethers.Contract(contract.address, contractABI, signer);
+       console.log("factory",factory)
+       const tx2 = await factory.approve(pairAddress,"0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+       console.log("tx1")
+       await tx2.wait();
+       console.log("ho gaya")
+       alert("Pair Contract approved for Token")
+
+       //add liquidity
+
+       factory = new ethers.Contract(pairAddress, PAIR_ABI, signer);
+       console.log("factory",factory)
+       console.log(tokenData.tokenAmount,tokenData.baseTokenAmount,typeof(tokenData.baseTokenAmount))
+       const tx3 = await factory.addLiquidity(tokenData.tokenAmount,tokenData.baseTokenAmount);
+       console.log("tx13")
+       await tx3.wait();
+       console.log("ho gaya")
+       alert("Liquidity Added")
+
+
     } catch (err) {
       setError(err.message);
       console.error('Deployment error:', err);
@@ -603,7 +668,7 @@ function TokenDeployer() {
   return (
     <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
       <h1>Token Deployment Portal (ethers v5)</h1>
-      <p>Connect your wallet and deploy ERC20 tokens on Sepolia</p>
+    
 
       {!walletConnected ? (
         <button 
@@ -614,7 +679,7 @@ function TokenDeployer() {
         </button>
       ) : (
         <div style={{ marginBottom: '20px', color: 'green' }}>
-          ✅ Wallet Connected (Sepolia)
+          ✅ Wallet Connected 
         </div>
       )}
 
@@ -658,7 +723,10 @@ function TokenDeployer() {
             Symbol: {tokenData.symbol}
             Total Supply: {tokenData.totalSupply.toLocaleString()}
             Premint: {tokenData.premintAmount.toLocaleString()}
-            Blockchain: Sepolia
+            Blockchain: Avalanche
+            Base Token:{tokenData.baseToken.toLocaleString()}
+            baseTokenAmount:{tokenData.baseTokenAmount.toLocaleString()}
+            tokenAmount:{tokenData.tokenAmount.toLocaleString()}
           </pre>
         </div>
       )}
