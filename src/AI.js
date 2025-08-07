@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ethers } from 'ethers';
 import { FACTORY_ADDRESS, FACTORY_ABI } from './config';
 import {PAIR_ABI} from './config2'
-
+import './AI.css'
 function TokenDeployer() {
   const [prompt, setPrompt] = useState('');
   const [tokenData, setTokenData] = useState(null);
@@ -13,6 +13,7 @@ function TokenDeployer() {
   const [signer, setSigner] = useState(null);
   const [txHash, setTxHash] = useState('');
   const [contractAddress, setContractAddress] = useState('');
+  const [account,setAccount]=useState('Connect Wallet')
  
 
 
@@ -486,13 +487,17 @@ function TokenDeployer() {
 
       const web3Provider = new ethers.providers.Web3Provider(window.ethereum);
       const accounts = await web3Provider.listAccounts();
+
       
       if (accounts.length === 0) {
         await window.ethereum.request({ method: 'eth_requestAccounts' });
       }
 
+      setAccount(accounts[0])
+
       setProvider(web3Provider);
       setSigner(web3Provider.getSigner());
+     
       setWalletConnected(true);
     } catch (err) {
       setError(err.message);
@@ -667,38 +672,43 @@ function TokenDeployer() {
 
   return (
     <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h1>Token Deployment Portal (ethers v5)</h1>
+    
     
 
       {!walletConnected ? (
         <button 
           onClick={connectWallet}
-          style={{ padding: '10px 20px', marginBottom: '20px' }}
+          style={{ padding: '10px 20px',position:'absolute', right:'20px' }}
         >
           Connect MetaMask
         </button>
       ) : (
-        <div style={{ marginBottom: '20px', color: 'green' }}>
-          ✅ Wallet Connected 
-        </div>
+        <button 
+        onClick={connectWallet}
+        style={{ padding: '10px 20px',position:'absolute', right:'20px',backgroundColor:'#DA94B4' }}
+      >
+        {account.slice(0, 4)}...{account.slice(-4)}
+      </button>
       )}
 
-      <textarea
+      <input
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         placeholder="Describe your token (e.g., 'Create token called MoonDust with symbol MDT, 1B total supply, 100M premint on Sepolia')"
         rows={5}
-        style={{ width: '100%', marginBottom: '10px' }}
+        style={{ width: '70%',backgroundColor:'#303030',border:'0.001px solid rgb(255,255,255,0.1)',borderRadius:'2em',color:'white',paddingLeft:'2em',paddingTop:'2em',paddingBottom:'2em',paddingRight:'2em',position:'absolute',top:'50%',left:'12%' }}
       />
-      
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-        <button 
+
+      <button className="button-85"
           onClick={extractTokenParams}
           disabled={ !walletConnected}
-          style={{ padding: '10px 20px' }}
+          style={{ padding: '10px 20px',position:'absolute',top:'60%',left:'45%'}}
         >
           {loading}
         </button>
+      
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+      
 
         {/* {tokenData && (
           <button 
